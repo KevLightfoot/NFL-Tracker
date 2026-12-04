@@ -308,6 +308,13 @@
     p.odds = o; return true;
   }
 
+  /* A read wager with .60 or more in cents goes up to the next dollar ($9.87 → $10, $24.99 → $25); below that it stays as read ($52.50). */
+  function roundWager(w) {
+    if (w == null || !isFinite(w)) return w;
+    const cents = Math.round(w * 100) % 100;
+    return cents >= 60 ? Math.ceil(w) : w;
+  }
+
   function buildParlay(bet, thumb) {
     let wager = num(bet.wager);
     let payout = num(bet.payout);
@@ -326,6 +333,7 @@
     if (printed && wager != null && payout != null && toWin == null && !E.printedOddsAgree(printed, wager, payout) && E.printedOddsAgree(printed, wager, wager + payout)) {
       payout = Math.round((wager + payout) * 100) / 100;
     }
+    wager = roundWager(wager);
     const p = {
       id: uid(), createdAt: Date.now(), name: '', sportsbook: bet.sportsbook || '', betType: bet.bet_type || 'parlay', credit: false,
       wager: wager, payout: payout, odds: bet.total_odds || '', printedOdds: bet.total_odds || (bet.legs && bet.legs.length === 1 && bet.legs[0].odds) || '', slipStatus: bet.slip_status || '', warnings: bet.warnings || [],
@@ -991,7 +999,7 @@
   /* ---------------- updates ----------------
      A home-screen app can keep running yesterday's files for a long time. BUILD must equal the ?v= tag on the scripts in index.html;
      when the live index.html carries a different tag, the page reloads itself once to pick up the new version. */
-  const BUILD = '20261123e';
+  const BUILD = '20261204a';
   let lastUpdateCheck = 0;
   async function checkForUpdate() {
     if (Date.now() - lastUpdateCheck < 60000 || !/^https?:/.test(location.protocol)) return;
