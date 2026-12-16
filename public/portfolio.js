@@ -108,14 +108,15 @@
     });
   }
 
-  /* Accounts whose YTD card starts over from a moment in time (ms). Only that card: every bet stays saved and shows everywhere else. */
-  const YTD_RESET = { 'kev@gmail.com': Date.parse('2026-12-15T22:16:00-06:00') };
+  /* Accounts whose YTD numbers (the card and the record line) start over: bets dated on/after `date`, plus any bet saved after `at` (ms).
+     Every bet stays saved and shows everywhere else. */
+  const YTD_RESET = { 'kev@gmail.com': { date: '2026-12-15', at: Date.parse('2026-12-15T22:16:00-06:00') } };
   function rangeSummaries(entries, now, ytdFrom) {
     const t = now || today(), ws = weekStart(t), yr = t.slice(0, 4);
     return {
       today: summarize(entries.filter(function (e) { return e.date === t; })),
       week: summarize(entries.filter(function (e) { return weekStart(e.date) === ws; })),
-      ytd: summarize(entries.filter(function (e) { return e.date.slice(0, 4) === yr && (!ytdFrom || (e.createdAt || 0) >= ytdFrom); })),
+      ytd: summarize(entries.filter(function (e) { return e.date.slice(0, 4) === yr && (!ytdFrom || e.date >= ytdFrom.date || (e.createdAt || 0) >= ytdFrom.at); })),
     };
   }
 
@@ -348,7 +349,7 @@
     const nowWord = { day: 'Today', week: 'This week', month: 'This month' }[U.mode];
     let html =
       '<div class="pf-cards">' + statCard('Today', R.today) + statCard('This week', R.week) + statCard('YTD ' + new Date().getFullYear(), ytdCard) + '</div>' +
-      '<div class="pf-ytd">YTD record <b>' + R.ytd.won + '–' + R.ytd.lost + '</b> · win rate <b>' + pct(R.ytd.winRate) + '</b> · ROI <b>' + pct(R.ytd.roi) + '</b> · wagered <b>' + usd(R.ytd.wagered) + '</b>' + (R.ytd.creditWagered ? ' <span class="sub">(' + usd(R.ytd.cashWagered) + ' cash + ' + usd(R.ytd.creditWagered) + ' credit)</span>' : '') + '</div>' +
+      '<div class="pf-ytd">YTD record <b>' + ytdCard.won + '–' + ytdCard.lost + '</b> · win rate <b>' + pct(ytdCard.winRate) + '</b> · ROI <b>' + pct(ytdCard.roi) + '</b> · wagered <b>' + usd(ytdCard.wagered) + '</b>' + (ytdCard.creditWagered ? ' <span class="sub">(' + usd(ytdCard.cashWagered) + ' cash + ' + usd(ytdCard.creditWagered) + ' credit)</span>' : '') + '</div>' +
       '<div class="pf-ctrl"><div class="segctl">' + modes.map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (U.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       (nav ? '<div class="pf-nav"><button class="pf-arrow" data-step="-1" aria-label="Previous">‹</button>' +
         '<label class="pf-when" title="Pick a date"><span>' + esc(per.label) + '</span><input type="date" id="pfDate" value="' + esc(anchor) + '" aria-label="Pick a date"></label>' +
