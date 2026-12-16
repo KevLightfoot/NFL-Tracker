@@ -86,7 +86,7 @@
       const r = await C.slips.sync(S.parlays.slice());
       applySlips(r);
       lsSet(LS_BETS, JSON.stringify(S.parlays));
-      if (window.Portfolio) Portfolio.applyRemote(await C.pf.sync(Portfolio.entries().slice()));
+      if (window.Portfolio) { if (Portfolio.setAccount) Portfolio.setAccount(C.cloud.user.email); Portfolio.applyRemote(await C.pf.sync(Portfolio.entries().slice())); }
       setCloud('ok');
     } catch (e) { setCloud('error', (e && e.message) || String(e)); }
     C.busy = false;
@@ -999,7 +999,7 @@
   /* ---------------- updates ----------------
      A home-screen app can keep running yesterday's files for a long time. BUILD must equal the ?v= tag on the scripts in index.html;
      when the live index.html carries a different tag, the page reloads itself once to pick up the new version. */
-  const BUILD = '20261204a';
+  const BUILD = '20261215a';
   let lastUpdateCheck = 0;
   async function checkForUpdate() {
     if (Date.now() - lastUpdateCheck < 60000 || !/^https?:/.test(location.protocol)) return;

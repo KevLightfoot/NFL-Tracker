@@ -108,12 +108,14 @@
     });
   }
 
-  function rangeSummaries(entries, now) {
+  /* Accounts whose YTD card starts over from a moment in time (ms). Only that card: every bet stays saved and shows everywhere else. */
+  const YTD_RESET = { 'kev@gmail.com': Date.parse('2026-12-15T22:16:00-06:00') };
+  function rangeSummaries(entries, now, ytdFrom) {
     const t = now || today(), ws = weekStart(t), yr = t.slice(0, 4);
     return {
       today: summarize(entries.filter(function (e) { return e.date === t; })),
       week: summarize(entries.filter(function (e) { return weekStart(e.date) === ws; })),
-      ytd: summarize(entries.filter(function (e) { return e.date.slice(0, 4) === yr; })),
+      ytd: summarize(entries.filter(function (e) { return e.date.slice(0, 4) === yr && (!ytdFrom || (e.createdAt || 0) >= ytdFrom); })),
     };
   }
 
@@ -130,7 +132,7 @@
     };
   }
 
-  const logic = { period: period, stepPeriod: stepPeriod, inPeriod: inPeriod, toWinOf: toWinOf, payoutFromToWin: payoutFromToWin, ymd: ymd, today: today, weekStart: weekStart, addDays: addDays, profit: profit, summarize: summarize, filter: filter, group: group, rangeSummaries: rangeSummaries, makeEntry: makeEntry, num: num };
+  const logic = { YTD_RESET: YTD_RESET, period: period, stepPeriod: stepPeriod, inPeriod: inPeriod, toWinOf: toWinOf, payoutFromToWin: payoutFromToWin, ymd: ymd, today: today, weekStart: weekStart, addDays: addDays, profit: profit, summarize: summarize, filter: filter, group: group, rangeSummaries: rangeSummaries, makeEntry: makeEntry, num: num };
 
   /* ======================= UI (browser only) ======================= */
   if (typeof document === 'undefined') return Object.assign({ WEEK_START: WEEK_START }, logic);
@@ -334,6 +336,8 @@
   function render() {
     const root = $('#viewPortfolio'); if (!root) return;
     const R = rangeSummaries(U.entries);
+    const ytdFrom = YTD_RESET[U.account];
+    const ytdCard = ytdFrom ? rangeSummaries(U.entries, null, ytdFrom).ytd : R.ytd;
     const nav = U.mode !== 'ytd';                               // day / week / month: one at a time, with arrows
     const anchor = U.anchor || today();
     const per = nav ? period(U.mode, anchor) : null;
@@ -343,7 +347,7 @@
     const isNow = nav && per.start <= today() && per.end >= today();
     const nowWord = { day: 'Today', week: 'This week', month: 'This month' }[U.mode];
     let html =
-      '<div class="pf-cards">' + statCard('Today', R.today) + statCard('This week', R.week) + statCard('YTD ' + new Date().getFullYear(), R.ytd) + '</div>' +
+      '<div class="pf-cards">' + statCard('Today', R.today) + statCard('This week', R.week) + statCard('YTD ' + new Date().getFullYear(), ytdCard) + '</div>' +
       '<div class="pf-ytd">YTD record <b>' + R.ytd.won + '–' + R.ytd.lost + '</b> · win rate <b>' + pct(R.ytd.winRate) + '</b> · ROI <b>' + pct(R.ytd.roi) + '</b> · wagered <b>' + usd(R.ytd.wagered) + '</b>' + (R.ytd.creditWagered ? ' <span class="sub">(' + usd(R.ytd.cashWagered) + ' cash + ' + usd(R.ytd.creditWagered) + ' credit)</span>' : '') + '</div>' +
       '<div class="pf-ctrl"><div class="segctl">' + modes.map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (U.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       (nav ? '<div class="pf-nav"><button class="pf-arrow" data-step="-1" aria-label="Previous">‹</button>' +
@@ -430,5 +434,5 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  return Object.assign({ WEEK_START: WEEK_START, promptSave: promptSave, render: render, showView: showView, entries: function () { return U.entries; }, applyRemote: applyRemote, onSave: function (fn) { U.onSave = fn; } }, logic);
+  return Object.assign({ WEEK_START: WEEK_START, promptSave: promptSave, render: render, showView: showView, entries: function () { return U.entries; }, setAccount: function (email) { const a = String(email || '').toLowerCase(); if (a !== U.account) { U.account = a; render(); } }, applyRemote: applyRemote, onSave: function (fn) { U.onSave = fn; } }, logic);
 });
