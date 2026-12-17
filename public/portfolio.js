@@ -111,11 +111,13 @@
   /* Accounts whose YTD numbers (the card and the record line) start over: bets dated on/after `date`, plus any bet saved after `at` (ms).
      Every bet stays saved and shows everywhere else. */
   const YTD_RESET = { 'kev@gmail.com': { date: '2026-12-15', at: Date.parse('2026-12-15T22:16:00-06:00') } };
-  function rangeSummaries(entries, now, ytdFrom) {
+  /* Accounts with losing bets left out of the This week card only (by bet date). Every bet stays saved and shows everywhere else. */
+  const WEEK_DROP_LOSSES = { 'kev@gmail.com': ['2026-12-14'] };
+  function rangeSummaries(entries, now, ytdFrom, weekDropLosses) {
     const t = now || today(), ws = weekStart(t), yr = t.slice(0, 4);
     return {
       today: summarize(entries.filter(function (e) { return e.date === t; })),
-      week: summarize(entries.filter(function (e) { return weekStart(e.date) === ws; })),
+      week: summarize(entries.filter(function (e) { return weekStart(e.date) === ws && !(weekDropLosses && e.status === 'lost' && weekDropLosses.indexOf(e.date) >= 0); })),
       ytd: summarize(entries.filter(function (e) { return e.date.slice(0, 4) === yr && (!ytdFrom || e.date >= ytdFrom.date || (e.createdAt || 0) >= ytdFrom.at); })),
     };
   }
@@ -133,7 +135,7 @@
     };
   }
 
-  const logic = { YTD_RESET: YTD_RESET, period: period, stepPeriod: stepPeriod, inPeriod: inPeriod, toWinOf: toWinOf, payoutFromToWin: payoutFromToWin, ymd: ymd, today: today, weekStart: weekStart, addDays: addDays, profit: profit, summarize: summarize, filter: filter, group: group, rangeSummaries: rangeSummaries, makeEntry: makeEntry, num: num };
+  const logic = { YTD_RESET: YTD_RESET, WEEK_DROP_LOSSES: WEEK_DROP_LOSSES, period: period, stepPeriod: stepPeriod, inPeriod: inPeriod, toWinOf: toWinOf, payoutFromToWin: payoutFromToWin, ymd: ymd, today: today, weekStart: weekStart, addDays: addDays, profit: profit, summarize: summarize, filter: filter, group: group, rangeSummaries: rangeSummaries, makeEntry: makeEntry, num: num };
 
   /* ======================= UI (browser only) ======================= */
   if (typeof document === 'undefined') return Object.assign({ WEEK_START: WEEK_START }, logic);
@@ -336,7 +338,7 @@
 
   function render() {
     const root = $('#viewPortfolio'); if (!root) return;
-    const R = rangeSummaries(U.entries);
+    const R = rangeSummaries(U.entries, null, null, WEEK_DROP_LOSSES[U.account]);
     const ytdFrom = YTD_RESET[U.account];
     const ytdCard = ytdFrom ? rangeSummaries(U.entries, null, ytdFrom).ytd : R.ytd;
     const nav = U.mode !== 'ytd';                               // day / week / month: one at a time, with arrows
